@@ -2,13 +2,13 @@
 
 CampusFlow is a comprehensive, role-based campus operations platform designed to digitize and streamline day-to-day administrative and student workflows. Built to replace fragmented manual logs and paper approvals, it unifies Gate Pass Verification, Hall Bookings, College Event Management, Facility Complaints, Latecomer Tracking, and Classroom Allocations into a single cohesive web application across eight distinct campus roles.
 
-# 🏗️ System Architecture Overview
+# System Architecture Overview
 
 Frontend (Current Baseline v1): A single-page application built with React, TypeScript (Strict Mode), Tailwind CSS, and Vite (~6,500 lines of code across 73 files). It features a clean, Promise-based service layer (src/services/) currently backed by browser localStorage and reactive custom events (cf:change) to simulate real-time multi-tab updates.
 
 Target Backend (Next Stage): A modular monolith built with FastAPI (Python), SQLAlchemy 2.x, Pydantic v2, and PostgreSQL (with btree_gist exclusion constraints and Alembic migrations), designed to enforce server-side authentication, role-based access control (RBAC), and transactional integrity.
 
-# ✅ What Has Been Implemented (Frontend & Demo Baseline v1)
+# What Has Been Implemented (Frontend & Demo Baseline v1)
 
 The entire user interface, navigation structure, role-based routing, and client-side business logic have been built and verified:
 
@@ -38,7 +38,7 @@ Classroom Information (pages/ClassroomsPage.tsx): Centralized room directory tra
 
 Supporting Dashboards & Utilities: Role-specific dashboard summary cards, in-app notification center, user directory and role management (with last-active Super Admin safeguards), user profile editing, system settings, and CSV-exportable operational reports.
 
-# 🚧 What Is Yet to Be Implemented (Backend, Security & End-to-End Integration)
+# What Is Yet to Be Implemented (Backend, Security & End-to-End Integration)
 
 While the frontend is feature-complete as a single-browser prototype, all data currently resides in localStorage and permissions are enforced only in the browser. To make CampusFlow secure and production-ready for real campus deployment, the following work remains:
 
@@ -88,7 +88,7 @@ Phase 4: Frontend-to-Backend Integration & Production Hardening
 
 - Repository & Testing Hygiene: Add .gitignore, package-lock.json, .env.example, ESLint rules, and an automated pytest + httpx test suite covering permissions, conflicts, and workflows.
 
-🎯 Conclusion & Summary
+# Conclusion & Summary
 
 CampusFlow has successfully completed its Frontend & UX Architecture phase, delivering a well-structured, modular React + TypeScript application that accurately models real-world college workflows across eight user roles. Because the frontend was intentionally built with strict typing and an isolated, Promise-based service layer, it provides a clean foundation for backend integration without requiring UI rewrites.
 
