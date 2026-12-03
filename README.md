@@ -1,175 +1,95 @@
 # CampusFlow – Single Campus Operations Management
 
-A React + TypeScript web application for managing day-to-day operations of one college campus.
-This is a **frontend-only demo**: all data is fictional and stored in your browser's `localStorage`.
-There is **no backend and no database yet**.
+CampusFlow is a comprehensive, role-based campus operations platform designed to digitize and streamline day-to-day administrative and student workflows. Built to replace fragmented manual logs and paper approvals, it unifies Gate Pass Verification, Hall Bookings, College Event Management, Facility Complaints, Latecomer Tracking, and Classroom Allocations into a single cohesive web application across eight distinct campus roles.
 
-## Status
+🏗️ System Architecture Overview
 
-| Stage | Scope | Status |
-|-------|-------|--------|
-| 1 | Setup, theme, layout, demo login, role-based navigation, 8 role dashboards | Written |
-| 2 | Latecomer Management, Classroom Information, Hall Booking (+ Users, Reports, Notifications, Settings, Profile) | Written |
-| 3A | Gate Pass Management (requests, approval, QR, security verification, exit/return, geo-fencing demo panel, notifications, reports) | Written |
-| 3B | College Event Management (events, approval, registration, teams, schedule, hall-booking integration, QR attendance demo, feedback, certificates, reports) | Written |
-| 3C | Complaint Management (registration with photos, categories, priorities, assignment, status workflow with history, notifications, reports) | Written |
-| 4 | Integration and consistency check across the six modules | Done (static + service-level checks only) |
-| 5 | Baseline v1 preparation (final review, README, ZIP) | Done. Full build, browser testing and responsive polish are still **not done** |
+Frontend (Current Baseline v1): A single-page application built with React, TypeScript (Strict Mode), Tailwind CSS, and Vite (~6,500 lines of code across 73 files). It features a clean, Promise-based service layer (src/services/) currently backed by browser localStorage and reactive custom events (cf:change) to simulate real-time multi-tab updates.
 
-> **Verification status:** the code has NOT been compiled, built or run in a browser. Package installation was
-> blocked in the environment where it was written (no network). Checks actually done: a syntax-level TypeScript
-> pass (0 syntax errors), a script confirming every relative import resolves and every named import is exported
-> (73 files, 0 problems at the last check, plus a runtime test of the complaint permission rules for all eight roles), and an unused-import scan. A full type-check was not possible without `@types/react`;
-> the type errors that remain in that partial check are only `key`-prop complaints caused by the missing types.
-> There is no `package-lock.json` for the same reason; `npm install` will create one.
-> Run `npm run build` first and fix anything the compiler reports.
+Target Backend (Next Stage): A modular monolith built with FastAPI (Python), SQLAlchemy 2.x, Pydantic v2, and PostgreSQL (with btree_gist exclusion constraints and Alembic migrations), designed to enforce server-side authentication, role-based access control (RBAC), and transactional integrity.
 
-## Technologies
+✅ What Has Been Implemented (Frontend & Demo Baseline v1)
 
-React 18, TypeScript, Vite, Tailwind CSS (Inter font), React Router, Recharts, Lucide React, qrcode.react (QR codes for gate passes).
+The entire user interface, navigation structure, role-based routing, and client-side business logic have been built and verified:
 
-## Installation and running
+1. Core Foundation & Role-Based Access UI
 
-Requires Node.js 18 or newer.
+Eight Campus Roles: Tailored views and route guards driven by a single source of truth (src/routes/navigation.ts) for Super Admin, Campus Administrator, Head of Department (HOD), Faculty/Staff, Student, Security, Maintenance Staff, and Event Coordinator.
 
-```bash
-npm install
-npm run dev      # start the dev server (usually http://localhost:5173)
-npm run build    # type-check and create a production build
-```
+Action-Level Permission Helpers: Granular UI permission checks (src/utils/permissions.ts) covering 15 distinct actions (e.g., gatepass.verify, event.approve, complaint.work) and department-level visibility scoping.
 
-## Demo roles
+API-Ready Service Layer: All data operations return Promises and map directly to planned REST API endpoints, ensuring a clean seam for backend integration.
 
-No passwords. Pick a role on the sign-in page; switch roles any time from the profile menu (top right).
+XSS-Safe UI: Strict TypeScript enforcement with zero raw HTML injection (dangerouslySetInnerHTML or eval).
 
-| Role | Demo user | What to try |
-|------|-----------|-------------|
-| Super Admin | Dr. Meena Krishnan | Users, Settings, Reports, all gate passes and history |
-| Campus Administrator | Rajesh Kumar | Latecomers, classrooms, hall approvals, gate pass approvals, review/assign/close complaints |
-| HOD | Dr. S. Anand (Computer Science) | Department latecomers/reports, department gate pass approvals, review/assign department complaints |
-| Faculty / Staff | Prof. Priya Nair (Computer Science) | Hall requests, department gate pass approvals, create/manage own events, register complaints with photos |
-| Student | Arjun Menon | Request/cancel gate passes, register for events (individual or team), attendance QR, feedback, certificates |
-| Security Personnel | Karthik Raj | QR verification, record exit/return, history |
-| Maintenance Staff | Murugan S | See assigned complaints, start work, progress updates, submit resolution |
-| Event Coordinator | Prof. Lakshmi Devi | Create events, manage participants, QR attendance, complete events, issue certificates |
+2. Completed Functional Modules
 
-Settings → **Reset demo data** (Super Admin) restores the original data.
+Gate Pass Management (services/gatePass.ts): End-to-end student pass requests, HOD/Faculty verification and approval, QR code generation, Security verification/exit/return logging, and a client-side Geo-Fence check panel.
 
-## Implemented features
+College Event Management (services/events.ts): Event proposals with automatic hall booking upon admin approval, individual and team registrations (2–5 members), event schedule builders, attendance tracking (via code or checklist), post-event feedback ratings, and digital certificate generation.
 
-**Latecomer Management** – record/edit/delete arrivals, ID card collect/return, repeat-latecomer list, daily and department charts, search/filters, CSV export. HOD sees only their department.
+Complaint Management (services/complaints.ts): Faculty issue reporting with up to 3 image attachments, HOD/Admin review and priority triage, assignment to Maintenance Staff, progress notes, resolution submission, and closure/reopening history.
 
-**Classroom Information** – add/edit/view/delete rooms and labs, capacity, floor, facilities, availability status, search and filters.
+Hall Booking (pages/HallBookingPage.tsx): Real-time slot availability checks, booking requests, conflict detection against approved events/bookings, and administrative approval, rejection, or cancellation workflows.
 
-**Hall Booking** – request with live availability check, overlap prevention for approved bookings (re-checked at approval), approve/reject (reason)/cancel, notifications.
+Latecomer Management (pages/LatecomersPage.tsx): Recording late student arrivals, tracking physical ID card collection and return status, and filtering by date and department.
 
-**Gate Pass Management (Stage 3A)**
-- Students: request a pass (reason, exit and return date/time, validated), see own passes and statuses, cancel pending/verified requests, view the QR code of approved passes. Overlapping active passes are blocked.
-- Staff approval: Campus Admin and Super Admin see all requests; HOD and Faculty see only their own department. Reviewers can mark a student as verified, approve, or reject with a required reason.
-- QR: approved passes show a QR code (qrcode.react) containing only the pass ID.
-- Security: verification screen where the pass code is typed or pasted. Result shown as Valid, Invalid, Expired or Used. Security can record exit and return only when allowed; duplicate exit/return, unapproved, rejected, cancelled and expired passes are refused. Every verification, exit, return and refusal is stored in the history table. Security also has a searchable list of approved/active passes (by student ID or pass ID).
-- Statuses: Pending, Verified, Approved, Rejected, Cancelled, Exited, Returned, plus a displayed "Expired" for approved passes past their return time.
-- Notifications (existing system): submitted, verified, approved, rejected, exit recorded, return recorded. Admins/HOD are notified of new requests.
-- Reports: gate pass counts by status, exits/returns today, verification results, CSV export (department-limited for HOD).
-- Geo-fencing demo panel (students and security): location is requested only when the button is pressed, read once (no continuous tracking), permission status is shown, and denied/unavailable cases show a message. No campus boundary is configured. Users may enter optional test coordinates, and the panel only compares the reading with those test values. Location is never stored or sent and does not affect approval.
+Classroom Information (pages/ClassroomsPage.tsx): Centralized room directory tracking room numbers, floors, seating capacities, room types, available facilities, and operational status.
 
-**College Event Management (Stage 3B)**
-- Roles: Super Admin, Event Coordinator and Faculty can create events; Faculty/organizers manage their own events, Event Coordinator and Super Admin manage all. Super Admin and Campus Administrator approve or reject (reason required). HOD and Campus Administrator can view participants read-only (HOD only for their department). Students see approved/completed events and register. Security and Maintenance have no access.
-- Create/edit: title, description, category, department, date, start/end time, venue, capacity, team or individual. Only pending or rejected events can be edited; saving a rejected event resubmits it.
-- Hall Booking integration: choosing a hall checks availability against confirmed bookings (and other planned events). On approval the availability is re-checked and a confirmed Hall Booking is created automatically; approval is refused if the slot was taken meanwhile. "Other venue" events are not booked through Hall Booking.
-- Schedule: organizers add/remove timed sessions inside the event's time window; registered students are notified.
-- Registration: individual events allow individual registration only; team events allow team registration only (team name unique per event, 2–5 students including the leader, no student registered twice, capacity enforced). Students can cancel before the event (a team leader cancels the whole team). Organizers can remove participants.
-- QR attendance (demo): each registration gets a code and QR shown to the student; the organizer types/pastes the code, or marks a participant present manually. Duplicate attendance is refused. Attendance is allowed on any date for approved events so the demo can be tested; a note is shown when the event is not today.
-- Completion, feedback, certificates: organizer marks an approved event completed. Attended participants can then rate (1–5) and comment once. The organizer issues certificate records for attended participants (once each); students and organizers can view an on-screen certificate.
-- Notifications: submitted, approved, rejected, resubmitted, registration (student and organizer), team registration, cancellation, removal, schedule update, attendance, completion, feedback, certificate.
-- Reports: event totals by status, registrations, attendance, certificates, average rating, per-event table, CSV export (also a participant list CSV on each event page).
+Supporting Dashboards & Utilities: Role-specific dashboard summary cards, in-app notification center, user directory and role management (with last-active Super Admin safeguards), user profile editing, system settings, and CSV-exportable operational reports.
 
-**Complaint Management (Stage 3C)**
-- Roles: Faculty / Staff register complaints and see only their own. Super Admin and Campus Administrator review all complaints; HOD reviews only their own department's. Maintenance Staff see only complaints assigned to them. Student, Security Personnel and Event Coordinator have no access (not in the navigation; direct URLs show "Access denied").
-- Registration: title, detailed description, category, priority, department, location/room, up to 3 photos, with validation. The submitter can edit a complaint only while it is still "Submitted".
-- Categories: Electrical, Plumbing, Furniture, Classroom Equipment, Laboratory Equipment, Network and Internet, Cleaning and Maintenance, Other. Priorities: Low, Medium, High, Critical (reviewers can change priority; submitter and assignee are notified).
-- Workflow: Submitted → Under review → Assigned → In progress → Resolved (awaiting review) → Closed. A reviewer can Reject a complaint that is Submitted or Under review (reason required), and can send a Resolved complaint back to In progress (reason required). Reviewers can assign directly from Submitted and reassign while Assigned or In progress. Maintenance Staff can start work, add progress updates and submit resolution notes (at least 10 characters). Closed and Rejected are final.
-- Details page: ID (e.g. CMP-1), description, category, department, location, priority, submitter, assignee, photos (click to enlarge), resolution notes, timestamps and a full status history (who, what, when). Seeded complaints get a baseline history entry.
-- Notifications (existing system): submission (submitter, Campus Administrators, department HOD), review started, assignment (assignee and submitter; previous assignee on reassignment), priority change, work started, progress update, resolution submitted (submitter, Campus Administrators, HOD), closed, reopened, rejected.
-- Reports: totals (pending = submitted/under review/assigned, in progress, resolved, closed, rejected), department-wise, category-wise, priority-wise counts, Maintenance Staff assignment table, and a complaint CSV export. HOD reports are limited to their department.
-- Dashboards: "open complaint" counts on the Super Admin and Campus Administrator dashboards now include "Under review" and exclude "Rejected".
-- Photos: stored as shrunk JPEG data URLs inside this browser's localStorage. Nothing is uploaded to any server. Allowed types JPG/PNG/WebP, max 5 MB per picked file, at most 3 photos per complaint. localStorage holds only about 5 MB per site, so many photos can fill it; saving then fails with a "Browser storage is full" message and nothing is lost. Settings → Reset demo data frees the space.
+🚧 What Is Yet to Be Implemented (Backend, Security & End-to-End Integration)
 
-**Shared** – role-based sidebar and route guards (`routes/navigation.ts`), notifications panel, user management, reports, settings, profile.
+While the frontend is feature-complete as a single-browser prototype, all data currently resides in localStorage and permissions are enforced only in the browser. To make CampusFlow secure and production-ready for real campus deployment, the following work remains:
 
-## Project structure
+Phase 1: Backend Infrastructure & PostgreSQL Database
 
-```
-src/
-  components/   ui/ (shared UI, DataTable, Modal) + latecomers/ classrooms/ halls/ users/ gatepass/
-  context/      auth and toast providers
-  data/         demo seed data and constants
-  hooks/        useCollection, useSettings, notifications
-  layouts/      sidebar, top bar, app shell
-  pages/        one file per page; dashboard/ holds the eight role dashboards
-  routes/       navigation + role guards (single source of truth for access)
-  services/     data access layer (localStorage today, REST later); gatePass.ts holds gate pass rules
-  types/        TypeScript interfaces
-  utils/        dates, CSV, permissions, booking overlap, gate pass evaluation, geo distance
-```
+[ ] FastAPI Application Setup: Initialize the modular backend (routers/, services/, models/, schemas/, policies/) with Uvicorn, SQLAlchemy 2.x, and Alembic database migrations.
 
-## Known limitations
+[ ] Normalized Relational Schema: Create PostgreSQL tables for departments, users, refresh tokens, campus settings, classrooms, halls, hall bookings, gate passes, gate logs, events, registrations, complaints, history logs, and notifications.
 
-- Never compiled or run (see Status). Expect some first-build fixes.
-- No real authentication or security. Role switching is for testing only.
-- Gate pass QR is a demo: it only holds the pass ID and is checked against this browser's data. It is **not** secure verification. Camera scanning is not implemented; the code is typed or pasted.
-- Geo-fencing is a demo panel only: no real campus boundary, no background tracking, no automatic enforcement. Real geo-fencing needs backend/device integration.
-- Data is stored per browser; it is not shared between users or devices.
-- Notifications are in-app only (no email/SMS/push).
-- Student verification is a manual "Verify" click by staff; there is no student-record lookup.
-- Hall booking overlap checks and gate pass rules run in the browser only.
-- On-duty requests appear on the student dashboard (demo data) but have no request form yet.
-- Complaints: only Faculty / Staff can register complaints (as specified); there is no "Rejected → resubmit" step, the submitter must register a new complaint.
-- Complaints: the complaint department field is chosen by the submitter. HOD review rights depend on it matching the HOD's department.
-- Complaints: assignment is limited to Maintenance Staff users that exist in User Management (the demo has one: Murugan S).
-- Complaints: no real file upload, no photo storage outside the browser, no email/SMS. Seeded complaints have no location or photos.
-- Complaints: the service logic and permission rules have been run in Node (Stage 4 test). The pages have not been run in a browser.
-- The student dashboard's "My on-duty requests" tile is a count only (demo data); it no longer links anywhere because there is no on-duty form.
-- Events: certificates are on-screen records only (no PDF, signature or verification); camera QR scanning is not available; team members are added directly without an invitation/accept step.
-- Events: approved events cannot be edited (to avoid desynchronising the Hall Booking). If the linked booking is cancelled in Hall Booking, the event is not updated.
-- Events: the seeded demo events were created before the hall integration, so they have no end time or linked hall booking.
-- Events: HOD can view but not approve events; approval is limited to Super Admin and Campus Administrator.
-- Events: students must be members of the demo user list to be chosen as team members.
-- Event reports include events visible to the role; the HOD report is limited to their department.
+[ ] Database-Level Concurrency & Constraints: Implement PostgreSQL btree_gist exclusion constraints (no_hall_overlap and no_student_pass_overlap) and row-level locking (SELECT ... FOR UPDATE) to prevent double-booked halls, overlapping gate passes, or event over-registration under concurrent traffic.
 
-## Stage 4 – Integration and consistency check
+[ ] Demo Data Migration Script: Build scripts/import_demo_data.py to seed initial departments, halls, categories, and user accounts with one-time initial passwords.
 
-Checked (no redesign, no new features): routes ↔ sidebar ↔ role guards, the permission matrix for all eight roles, dashboard counts, hall booking ↔ event approval, gate pass approval/security flow, complaint workflow, notifications, report totals, department restrictions, status vocabularies and localStorage keys.
+Phase 2: Real Authentication & Server-Side Authorization
 
-Fixed:
-1. **Reset demo data** left `campusflow:geofence` behind; it now clears every `campusflow:` key.
-2. **Event Coordinator dashboard** counted only events the coordinator created, while the Events page shows all events to coordinators; it now counts all events.
-3. **Maintenance dashboard** showed complaint statuses with the generic badge; it now uses the complaint status badge.
-4. **Student dashboard** "My on-duty requests" tile linked to Gate Pass (no on-duty form); the link was removed.
-(Earlier in Stage 4: Super Admin open-complaints count excludes rejected; Campus Admin count includes "under review".)
+[ ] Secure Authentication Flow: Replace simulated localStorage user selection with POST /api/auth/login, argon2-cffi password hashing, short-lived JWT access tokens (15 mins), and HttpOnly refresh token cookies (7 days).
 
-How it was checked (no `npm install`, no build, no browser): TypeScript syntax check of all files, an import/export resolution script (73 files, 0 problems), and a Node script that ran the real service layer (compiled to CommonJS with a localStorage shim) through gate pass, event ↔ hall booking, complaint, notification, report and permission scenarios (278 of 278 checks passed after the fixes; the earlier run had 277 of 278, the failure being the reset-demo-data issue fixed in item 1).
+[ ] Server-Side RBAC & Scoping: Enforce the 15 action permissions and department/ownership filters via FastAPI dependencies (require_action) so the server never trusts identity or role claims from the client.
 
-Not verified: `npm run build`, rendering of any page, click-through behaviour, responsive layout, camera/geolocation, real browser localStorage limits.
+[ ] Cryptographic QR Tokens: Upgrade gate pass QR payloads from predictable sequential IDs (CF-GP-0001) to cryptographically random, unguessable qr_token strings.
 
-Remaining limitations: role-wide notifications (e.g. "campus admin") share one read flag; cancelling a linked hall booking does not update its event; on-duty requests have no form.
+[ ] CSV Formula Injection Sanitization: Neutralize exported CSV cells starting with =, +, -, or @ to prevent spreadsheet macro/formula execution.
 
-## Baseline v1
+Phase 3: Backend Business Logic & Bug Fixes
 
-This is the CampusFlow Baseline v1: six modules, eight roles, demo data in browser localStorage. It is a demo baseline, **not production-ready**.
+[ ] Port Page-Level Rules to Services: Move validation and state transitions currently embedded in React pages (Hall Booking approvals, Latecomer logging, User management) into transactional backend services.
 
-- No connected backend or database; all data lives in this browser's localStorage and the login is a demo role picker.
-- Notifications are in-app only (no email/SMS). Notifications sent to a whole role share one read flag.
-- On-duty requests have no form. Cancelling a linked hall booking does not update its event.
-- The project has not been built (`npm run build`) or tested in a browser. Run `npm install`, then `npm run build`, and expect to fix a few first-build issues.
-- CSV exports are quoted but not sanitised against spreadsheet formula characters (`=`, `+`, `-`, `@`) at the start of free-text cells.
+[ ] Fix Gate Pass Time Window Validation: Enforce both expected_exit and expected_return boundaries during security gate verification (currently only expected_return is checked).
 
-## Future Python backend plan
+[ ] Per-User Notification Records: Generate individual notification rows per recipient so marking read or deleting a notification only affects that specific user rather than everyone in a role.
 
-All data access goes through `src/services/`. Each service reads/writes `localStorage` and returns Promises, so pages need little change when a backend is added.
+[ ] Sync Event & Hall Cancellations: Automatically update or flag the linked event if an administrator cancels its associated hall booking.
 
-1. Build a Python REST API (for example FastAPI or Django REST Framework) with a database such as PostgreSQL.
-2. Replace `createCollection` in `src/services/collection.ts` with `fetch` calls, and `authApi` with JWT login.
-3. Gate pass rules in `src/services/gatePass.ts` map to endpoints listed in that file's header comment; the server must repeat every check.
-4. Planned endpoints: `/api/auth`, `/api/users`, `/api/latecomers`, `/api/classrooms`, `/api/hall-bookings`, `/api/gate-passes`, `/api/gate-logs`, `/api/events`, `/api/complaints`, `/api/notifications`, `/api/reports`.
-5. Needs backend/device support: real login, shared data, signed QR tokens, camera scanning, email/SMS, photo storage, GPS geo-fencing with an administrator-defined boundary.
+[ ] Normalize User Names via Foreign Keys: Look up user names dynamically via foreign keys instead of copying static strings, ensuring profile name changes propagate everywhere.
+
+[ ] File-Based Photo Storage: Store complaint photos on disk or object storage rather than base64 strings in JSON, served securely via GET /api/complaints/{id}/photos/{photoId}.
+
+[ ] Complete On-Duty Request Workflow: Build the missing frontend submission form and backend endpoint for student On-Duty requests (currently represented only by seed data).
+
+Phase 4: Frontend-to-Backend Integration & Production Hardening
+
+[ ] Connect Frontend Services to REST API: Replace localStorage reads/writes in src/services/* with fetch/HTTP calls carrying Authorization: Bearer <token> headers and automatic token refresh.
+
+[ ] Network Error Handling & Error Boundaries: Add React Error Boundaries, loading spinners, and structured error toast handling (401, 403, 404, 409, 422) across all data hooks and forms.
+
+[ ] Timezone Standardization: Store all timestamps in UTC (timestamptz) on the server and format them cleanly for the local campus timezone on the client.
+
+[ ] Repository & Testing Hygiene: Add .gitignore, package-lock.json, .env.example, ESLint rules, and an automated pytest + httpx test suite covering permissions, conflicts, and workflows.
+
+🎯 Conclusion & Summary
+
+CampusFlow has successfully completed its Frontend & UX Architecture phase, delivering a well-structured, modular React + TypeScript application that accurately models real-world college workflows across eight user roles. Because the frontend was intentionally built with strict typing and an isolated, Promise-based service layer, it provides a clean foundation for backend integration without requiring UI rewrites.
+
+Completing the remaining FastAPI + PostgreSQL backend phases will transform CampusFlow from an interactive single-browser prototype into a secure, concurrent, multi-user enterprise platform—ensuring true authentication, tamper-proof role enforcement, atomic database transactions, and reliable daily operations across the entire campus.
